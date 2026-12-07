@@ -1,0 +1,65 @@
+// RevOps Executive BI — Production DAX Measure Library
+
+Total MRR =
+SUM(fact_subscriptions[mrr_usd])
+
+ARR =
+[Total MRR] * 12
+
+Active Logos =
+CALCULATE(
+    DISTINCTCOUNT(fact_subscriptions[account_id]),
+    fact_subscriptions[status] = "Active"
+)
+
+Prior Month MRR =
+CALCULATE(
+    [Total MRR],
+    DATEADD(dim_date[Date], -1, MONTH)
+)
+
+Expansion MRR =
+SUM(fact_subscriptions[expansion_mrr])
+
+Contraction MRR =
+SUM(fact_subscriptions[contraction_mrr])
+
+Churned MRR =
+CALCULATE(
+    [Prior Month MRR],
+    FILTER(
+        VALUES(fact_subscriptions[account_id]),
+        [Total MRR] = 0 && [Prior Month MRR] > 0
+    )
+)
+
+Net Revenue Retention (NRR) =
+DIVIDE(
+    [Prior Month MRR] + [Expansion MRR] - [Contraction MRR] - [Churned MRR],
+    [Prior Month MRR],
+    BLANK()
+)
+
+Total Marketing Spend =
+SUM(fact_marketing_spend[spend_usd])
+
+New Logos =
+CALCULATE(
+    DISTINCTCOUNT(dim_accounts[account_id]),
+    USERELATIONSHIP(dim_accounts[signup_month], dim_date[Date])
+)
+
+CAC =
+DIVIDE([Total Marketing Spend], [New Logos], BLANK())
+
+ARPA =
+DIVIDE([Total MRR], [Active Logos], 0)
+
+LTV (80% Gross Margin) =
+VAR GrossMargin = 0.80
+VAR MonthlyChurn = DIVIDE([Churned MRR], [Prior Month MRR], 0.03)
+RETURN
+DIVIDE([ARPA] * GrossMargin, MAX(MonthlyChurn, 0.01), 0)
+
+LTV to CAC Ratio =
+DIVIDE([LTV (80% Gross Margin)], [CAC], BLANK())

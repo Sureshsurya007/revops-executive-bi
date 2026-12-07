@@ -1,0 +1,37 @@
+model Model
+    culture: en-US
+    defaultPowerBIDataSourceVersion: powerBI_V3
+
+table dim_accounts
+    column account_id
+        dataType: string
+        isKey: true
+    column account_name
+        dataType: string
+    column segment
+        dataType: string
+    column region
+        dataType: string
+    column acquisition_channel
+        dataType: string
+    column signup_month
+        dataType: dateTime
+
+table fact_subscriptions
+    column snapshot_date
+        dataType: dateTime
+    column account_id
+        dataType: string
+    column status
+        dataType: string
+    column mrr_usd
+        dataType: decimal
+    column expansion_mrr
+        dataType: decimal
+    column contraction_mrr
+        dataType: decimal
+
+relationship fact_subscriptions_to_dim_accounts
+    fromColumn: fact_subscriptions.account_id
+    toColumn: dim_accounts.account_id
+    crossFilteringBehavior: oneDirection
